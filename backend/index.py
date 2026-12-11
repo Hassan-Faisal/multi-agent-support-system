@@ -1,7 +1,6 @@
-"""Vercel Python ASGI entrypoint for Nimbus Help (Multi-Agent Support System).
+"""Vercel FastAPI service entrypoint for Nimbus Help (Multi-Agent Support System).
 
-Runs the FastAPI backend alongside the statically built React SPA (frontend/dist),
-pre-configured for free-tier Gemini + Neon Postgres with automatic idempotent
+Pre-configured for free-tier Gemini + Neon Postgres with automatic idempotent
 first-run migrations, demo seeding, and knowledge-base indexing.
 """
 
@@ -13,8 +12,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-BACKEND_DIR = ROOT_DIR / "backend"
+BACKEND_DIR = Path(__file__).resolve().parent
 SRC_DIR = BACKEND_DIR / "src"
 
 if str(SRC_DIR) not in sys.path:
