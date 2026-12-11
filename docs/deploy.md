@@ -1,10 +1,10 @@
 # Deploy for free
 
-The whole app runs as **one free web service on Render** (the API also serves the web app), with the database on **Neon's free Postgres**, which includes pgvector and doesn't expire. Hosting costs nothing; you pay only for OpenAI usage.
+The whole app runs as **one free web service on Render** (the API also serves the web app), with the database on **Neon's free Postgres**, which includes pgvector and doesn't expire, and **Google Gemini's free tier** (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, and `gemini-embedding-001`). Hosting and demo usage can run for $0.
 
 ```
 Browser ──▶ Render (free web service: FastAPI + built React app) ──▶ Neon (free Postgres + pgvector)
-                                   └──────────────▶ OpenAI API
+                                   └──────────────▶ Gemini API (or OpenAI API)
 ```
 
 **What to expect from free tiers:** the Render service sleeps after 15 minutes without visitors, and the first visit afterwards takes about a minute while it wakes up. Neon also pauses an idle database and wakes it in well under a second. Before sharing the link or a demo, open it once to wake it.
@@ -38,9 +38,9 @@ You don't need to create tables or enable pgvector. The app does both on first s
 3. Click **New → Blueprint**, select your `multi-agent-support-system` repository, and continue. Render reads `render.yaml`.
 4. Fill in the two prompted values:
    - `SUPPORT_DATABASE_URL`: the Neon connection string from step 2.
-   - `OPENAI_API_KEY`: your OpenAI key.
+   - `GEMINI_API_KEY`: your Google AI Studio key from `https://aistudio.google.com/apikey`.
 
-   `SUPPORT_JWT_SECRET` is generated for you as a long random value.
+   `SUPPORT_JWT_SECRET` is generated for you as a long random value, and `render.yaml` pre-configures `google_genai:gemini-2.5-flash`, `google_genai:gemini-2.5-flash-lite`, and `gemini-embedding-001`.
 5. Click **Apply**. The first build takes roughly 5 to 10 minutes. On start, the logs show:
    ```
    Applying database migrations...

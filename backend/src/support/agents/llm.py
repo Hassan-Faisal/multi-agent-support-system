@@ -15,6 +15,8 @@ def chat_model_kwargs(model: str, settings: Settings) -> dict[str, Any]:
         kwargs["temperature"] = settings.llm_temperature
     if model.startswith("openai:") and settings.openai_use_responses_api:
         kwargs["use_responses_api"] = True
+    if model.startswith("google_genai:") and settings.gemini_api_key is not None:
+        kwargs["api_key"] = settings.gemini_api_key.get_secret_value()
     return kwargs
 
 

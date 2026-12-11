@@ -48,6 +48,57 @@ class OpenAIEmbedder:
         return (await self.embed_documents([text]))[0]
 
 
+class GeminiEmbedder:
+    """Google Gemini REST batch embedder supporting custom Matryoshka dimensions (e.g. 1536)."""
+
+    def __init__(
+        self,
+        api_key: str,
+        model: str = "gemini-embedding-001",
+        dim: int = 1536,
+        batch_size: int = 64,
+        timeout_s: float = 30.0,
+    ) -> None:
+        self._api_key = api_key
+        self.model_name = model.removeprefix("models/")
+        self.dim = dim
+        self._batch = batch_size
+        self._timeout = timeout_s
+
+    async def _embed(self, texts: list[str], task_type: str) -> list[list[float]]:
+        import httpx
+
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_name}:batchEmbedContents"
+        out: list[list[float]] = []
+        async with httpx.AsyncClient(timeout=self._timeout) as client:
+            for i in range(0, len(texts), self._batch):
+                batch = texts[i : i + self._batch]
+                requests = [
+                    {
+                        "model": f"models/{self.model_name}",
+                        "content": {"parts": [{"text": text}]},
+                        "taskType": task_type,
+                        "outputDimensionality": self.dim,
+                    }
+                    for text in batch
+                ]
+                resp = await client.post(
+                    url,
+                    headers={"x-goog-api-key": self._api_key},
+                    json={"requests": requests},
+                )
+                resp.raise_for_status()
+                payload = resp.json()
+                out.extend(item["values"] for item in payload["embeddings"])
+        return out
+
+    async def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return await self._embed(texts, "RETRIEVAL_DOCUMENT")
+
+    async def embed_query(self, text: str) -> list[float]:
+        return (await self._embed([text], "RETRIEVAL_QUERY"))[0]
+
+
 _TOKEN = re.compile(r"[a-z0-9]+")
 _STOP = frozenset(
     [
@@ -126,6 +177,17 @@ class HashingEmbedder:
 def build_embedder(settings: Settings) -> Embedder:
     if settings.embedding_provider == "hashing":
         return HashingEmbedder(settings.embedding_dim)
+    if settings.embedding_provider == "gemini":
+        if settings.gemini_api_key is None:
+            raise RuntimeError(
+                "GEMINI_API_KEY (or GOOGLE_API_KEY) is required for embedding_provider=gemini "
+                "(set SUPPORT_EMBEDDING_PROVIDER=hashing for an offline, lexical-only fallback)"
+            )
+        return GeminiEmbedder(
+            settings.gemini_api_key.get_secret_value(),
+            settings.embedding_model,
+            settings.embedding_dim,
+        )
     if settings.openai_api_key is None:
         raise RuntimeError(
             "OPENAI_API_KEY is required for embedding_provider=openai "

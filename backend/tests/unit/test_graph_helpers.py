@@ -61,3 +61,63 @@ def test_openai_models_use_responses_api_and_omit_temperature() -> None:
     assert kw["use_responses_api"] is True and "temperature" not in kw
     assert "use_responses_api" not in chat_model_kwargs("anthropic:claude-x", s)
     assert chat_model_kwargs("openai:x", Settings(llm_temperature=0.2, _env_file=None))["temperature"] == 0.2  # type: ignore[call-arg]
+
+
+def test_gemini_chat_kwargs_and_embedder_builder() -> None:
+    import pytest
+    from pydantic import SecretStr
+
+    from support.agents.llm import chat_model_kwargs
+    from support.rag.embeddings import GeminiEmbedder, build_embedder
+    from support.settings import Settings
+
+    s = Settings(
+        llm_model="google_genai:gemini-2.5-flash",
+        embedding_provider="gemini",
+        embedding_model="gemini-embedding-001",
+        gemini_api_key=SecretStr("test-gemini-key"),
+        _env_file=None,  # type: ignore[call-arg]
+    )
+    kw = chat_model_kwargs(s.llm_model, s)
+    assert kw["api_key"] == "test-gemini-key"
+    assert "use_responses_api" not in kw
+
+    emb = build_embedder(s)
+    assert isinstance(emb, GeminiEmbedder)
+    assert emb.model_name == "gemini-embedding-001"
+    assert emb.dim == 1536
+
+    with pytest.raises(RuntimeError, match="GEMINI_API_KEY"):
+        build_embedder(
+            Settings(embedding_provider="gemini", gemini_api_key=None, _env_file=None)  # type: ignore[call-arg]
+        )
+
+
+async def test_gemini_embedder_batches_and_parses_vectors(monkeypatch: object) -> None:
+    import httpx
+
+    from support.rag.embeddings import GeminiEmbedder
+
+    captured: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        import json
+
+        body = json.loads(request.content.decode())
+        captured.append(body)
+        n = len(body["requests"])
+        return httpx.Response(200, json={"embeddings": [{"values": [0.5, 0.25]} for _ in range(n)]})
+
+    transport = httpx.MockTransport(handler)
+    real_async_client = httpx.AsyncClient
+
+    def fake_client(*, timeout: float = 30.0) -> httpx.AsyncClient:
+        return real_async_client(transport=transport, timeout=timeout)
+
+    monkeypatch.setattr(httpx, "AsyncClient", fake_client)  # type: ignore[attr-defined]
+    emb = GeminiEmbedder("k", model="models/gemini-embedding-001", dim=2, batch_size=2)
+    docs = await emb.embed_documents(["a", "b", "c"])
+    q = await emb.embed_query("hello")
+    assert docs == [[0.5, 0.25], [0.5, 0.25], [0.5, 0.25]]
+    assert q == [0.5, 0.25]
+    assert len(captured) == 3  # 2 doc batches + 1 query batch

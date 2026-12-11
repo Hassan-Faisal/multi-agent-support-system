@@ -11,18 +11,26 @@ services:
     # Deploy each push to main only after the CI checks (tests, lint, build) pass.
     autoDeployTrigger: checksPass
     envVars:
-      # Prompted on first deploy: paste Neon's connection string unchanged.
+      # Prompted on first deploy: paste Neon's direct connection string unchanged.
       - key: SUPPORT_DATABASE_URL
         sync: false
-      - key: OPENAI_API_KEY
+      # Free-tier Google AI Studio key (https://aistudio.google.com/apikey)
+      - key: GEMINI_API_KEY
         sync: false
+      - key: SUPPORT_LLM_MODEL
+        value: "google_genai:gemini-2.5-flash"
+      - key: SUPPORT_TRIAGE_MODEL
+        value: "google_genai:gemini-2.5-flash-lite"
+      - key: SUPPORT_EMBEDDING_PROVIDER
+        value: "gemini"
+      - key: SUPPORT_EMBEDDING_MODEL
+        value: "gemini-embedding-001"
       # Render generates a long random value, so you never pick one by hand.
       - key: SUPPORT_JWT_SECRET
         generateValue: true
       - key: SUPPORT_ENABLE_DEMO_ACCOUNTS
         value: "true"
-      # Public demo: keep OpenAI spend predictable. Every visitor shares the demo
-      # accounts, so this per-account limit acts as a site-wide cap.
+      # Public demo: keep free-tier API spend predictable across shared demo accounts.
       - key: SUPPORT_RATE_LIMIT_PER_MINUTE
         value: "6"
       # Neon's free tier allows few connections; keep pools small.

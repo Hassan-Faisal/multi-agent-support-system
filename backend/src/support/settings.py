@@ -11,7 +11,7 @@ from functools import lru_cache
 from typing import Literal
 
 from dotenv import load_dotenv
-from pydantic import Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from support.db.urls import to_asyncpg_url, to_libpq_url
@@ -44,10 +44,14 @@ class Settings(BaseSettings):
     max_context_messages: int = 40
 
     # ------------------------------------------------------------ RAG
-    embedding_provider: Literal["openai", "hashing"] = "openai"
+    embedding_provider: Literal["openai", "gemini", "hashing"] = "openai"
     embedding_model: str = "text-embedding-3-small"
     embedding_dim: int = 1536  # must match the pgvector column (see migration 0001)
     openai_api_key: SecretStr | None = Field(default=None, validation_alias="OPENAI_API_KEY")
+    gemini_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("GEMINI_API_KEY", "GOOGLE_API_KEY"),
+    )
     kb_dir: str = "knowledge_base"
     chunk_max_chars: int = 1200
     chunk_overlap_chars: int = 200
