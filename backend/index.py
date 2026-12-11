@@ -19,9 +19,9 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 # Free-tier defaults for Vercel + Neon + Gemini (any env var set in Vercel overrides these)
-os.environ.setdefault("SUPPORT_ENV", "prod")
+os.environ.setdefault("SUPPORT_ENV", "dev")
 os.environ.setdefault("SUPPORT_LLM_MODEL", "google_genai:gemini-2.5-flash")
-os.environ.setdefault("SUPPORT_TRIAGE_MODEL", "google_genai:gemini-2.5-flash-lite")
+os.environ.setdefault("SUPPORT_TRIAGE_MODEL", "google_genai:gemini-2.5-flash")
 os.environ.setdefault("SUPPORT_EMBEDDING_PROVIDER", "gemini")
 os.environ.setdefault("SUPPORT_EMBEDDING_MODEL", "gemini-embedding-001")
 os.environ.setdefault("SUPPORT_ENABLE_DEMO_ACCOUNTS", "true")

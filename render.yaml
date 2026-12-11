@@ -20,7 +20,7 @@ services:
       - key: SUPPORT_LLM_MODEL
         value: "google_genai:gemini-2.5-flash"
       - key: SUPPORT_TRIAGE_MODEL
-        value: "google_genai:gemini-2.5-flash-lite"
+        value: "google_genai:gemini-2.5-flash"
       - key: SUPPORT_EMBEDDING_PROVIDER
         value: "gemini"
       - key: SUPPORT_EMBEDDING_MODEL

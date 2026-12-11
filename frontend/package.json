@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node -e \"const fs=require('fs');for(const r of ['login','chat','console']){fs.mkdirSync('dist/'+r,{recursive:true});fs.copyFileSync('dist/index.html','dist/'+r+'/index.html')}\"",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
